@@ -1,57 +1,55 @@
-# NEO TOKYO | 3D シティマップ — Render デプロイ
+# NEO TOKYO — Interactive 3D City Map
 
-バックエンドのない静的アプリなので、Render では **Web Service ではなく Static Site**
-としてデプロイします。Static Site は CDN から配信され、スリープもコールドスタートも
-ありません（無料の Web Service は15分無アクセスでスリープし、復帰に約1分かかります）。
+**Live demo: https://cyberpunk-3d-map.onrender.com**
 
-## 劣化なしのポイント
+An explorable, neon-soaked 3D city rendered entirely in the browser with
+React, Three.js and custom shaders. No backend — a fully static site.
 
-- 画像（WebP 6点）とフォントは再圧縮・リサイズせず、ソースと**バイト単位で同一**の
-  ファイルとして配信されます（SHA-256 で照合済み）。
-- 以前は全アセットを base64 で1つの HTML（4.23 MB / gzip 2.76 MB）に埋め込んでいました。
-  Render 用ビルドでは通常のファイルとして分離し、コンテンツハッシュ付き URL +
-  `Cache-Control: immutable` で配信します。初回転送量は約1.9 MB、2回目以降は
-  index.html の再検証（約1 KB）だけです。
-- 3D描画・シェーダー・解像度まわりのコードは一切変更していません。
-- 単一HTML版も残してあります: `npm run build:singlefile`
+![NEO TOKYO](src/assets/city.webp)
 
-## デプロイ手順（Blueprint・推奨）
+## Features
 
-Render は ZIP の直接アップロードには対応していないため、Git リポジトリ経由で
-デプロイします。
+- **Procedural night city** — districts, landmarks, traffic and transport
+  systems generated and rendered in real time (Three.js + GLSL shaders)
+- **Six districts** — City Center, Neon Alley, North Hills, East Industrial,
+  Bayfront and Old Town, each with named landmarks and guided viewpoints
+- **Free camera** — drag to rotate, scroll/pinch to zoom, jump between
+  viewpoints from the map panels
+- **Ambient audio** — procedural soundscape via the Web Audio API
+- **Static & fast** — assets served byte-identical with immutable caching;
+  repeat visits transfer ~1 KB
 
-1. このフォルダを GitHub（または GitLab / Bitbucket）のリポジトリに push する
-   （`node_modules/` と `dist/` は `.gitignore` 済み）。
-2. Render Dashboard → **New** → **Blueprint** → そのリポジトリを選択。
-3. ルートの `render.yaml` が読み込まれ、Static Site `cyberpunk-3d-map` が
-   作成されてビルド・公開されます。
+## Tech stack
 
-## デプロイ手順（手動で Static Site を作る場合）
+React 19 · TypeScript · Three.js · Vite · Tailwind CSS · Motion
 
-1. Render Dashboard → **New** → **Static Site** → リポジトリを選択。
-2. 設定:
-   - Build Command: `npm ci && npm run build`
-   - Publish Directory: `dist`
-   - Environment Variable: `NODE_VERSION` = `24.22.1`（`.node-version` でも指定済み）
-3. **Create Static Site**。
-
-任意のパスで開いても表示できるよう、Blueprint には `/*` → `/index.html` の
-rewrite と、`/assets/*` の長期キャッシュ、`index.html` の `no-cache` を入れてあります。
-手動作成の場合は Dashboard の Redirects/Rewrites と Headers に同じ設定を追加してください。
-
-## ローカル確認
+## Run locally
 
 ```sh
 npm ci
-npm run build     # Render と同じビルド
-npm run preview   # dist をローカル配信
+npm run dev        # development server
+npm run build      # production build (dist/)
+npm run preview    # serve the production build
 npm run typecheck
 ```
 
-## 注意
+Requires Node `>=22.12 <25` (see `.node-version`).
 
-- 無料プラン（Hobby）の帯域はワークスペース全体で月5 GB が目安です。
-  アセットは長期キャッシュされるので、再訪ではほぼ消費しません。
-- サービス名 `cyberpunk-3d-map` が既に使われている場合は、Render が自動で
-  サフィックスを付けた URL になります。名前を変えたい場合は `render.yaml` の
-  `name` を変更してください。
+A single-file build (everything inlined into one HTML) is also available:
+
+```sh
+npm run build:singlefile
+```
+
+## Deploy
+
+The repo ships a `render.yaml` Blueprint for a Render Static Site
+(CDN-served, no sleep/cold start): Render Dashboard → **New** →
+**Blueprint** → select this repository. Any static host works too —
+build with `npm ci && npm run build` and publish `dist/`, with an
+SPA rewrite of `/*` → `/index.html`.
+
+## License
+
+[MIT](LICENSE) © 2026 Yuichiro Okano. Third-party dependency and font
+licenses are collected in [`public/licenses/`](public/licenses/).
